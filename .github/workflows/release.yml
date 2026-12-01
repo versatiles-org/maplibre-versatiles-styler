@@ -28,7 +28,7 @@ jobs:
   # `check:release` is the same gate CI runs, so a commit that passed CI passes it too.
   build:
     name: Verify, test and pack
-    uses: versatiles-org/node-release-tool/.github/workflows/release.yml@v2.23.0
+    uses: versatiles-org/node-release-tool/.github/workflows/release.yml@v2.23.1
     permissions:
       contents: read
     with:
