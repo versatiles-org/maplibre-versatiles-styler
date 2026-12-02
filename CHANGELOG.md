@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.1.3] - 2026-12-02
+
+### Bug Fixes
+
+- stop the export and import dialogs collapsing in Safari (#40) ([90c5ff8](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/90c5ff8bfdb55ac6adfd66480d046f173dc0bc41))
+
+### Build System
+
+- **deps-dev:** bump the npm group with 4 updates ([5e31a6d](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/5e31a6d551cc03fcc6e13399d60434da27ff9e3a))
+- **deps:** bump versatiles-org/node-release-tool/.github/workflows/release.yml ([1652ed1](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/1652ed1eb50bdfba0d940e09de5b031c94ca6e5f))
+
+### Chores
+
+- update devDependencies to latest versions ([69c7263](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/69c7263ac86ac0bc5203f62aa99aca511b0b0a86))
+- update @playwright/test and vite to latest versions ([fd5e2e0](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/fd5e2e0dd4a1640301ea71f5d58cfa973c3dcc34))
+
 ## [3.1.2] - 2026-11-26
 
 ### Chores
