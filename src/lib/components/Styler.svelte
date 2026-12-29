@@ -6,6 +6,7 @@
 	import {
 		PALETTES,
 		DEFAULT_STYLE_KEY,
+		contoursAvailable,
 		editOverlayColor,
 		editVectorColor,
 		vectorDefaults,
@@ -182,15 +183,18 @@
 	let satelliteTileJSON = $state<LoadedTileJSON | undefined>();
 	let elevationTileJSON = $state<LoadedTileJSON | undefined>();
 	let landcoverTileJSON = $state<LoadedTileJSON | undefined>();
+	let contoursTileJSON = $state<LoadedTileJSON | undefined>();
 
 	$effect(() => {
 		const current = sources;
-		vectorTileJSON = satelliteTileJSON = elevationTileJSON = landcoverTileJSON = undefined;
+		vectorTileJSON = satelliteTileJSON = elevationTileJSON = undefined;
+		landcoverTileJSON = contoursTileJSON = undefined;
 		let outdated = false;
 		current.vector.then((tj) => !outdated && (vectorTileJSON = tj));
 		current.satellite.then((tj) => !outdated && (satelliteTileJSON = tj));
 		current.elevation.then((tj) => !outdated && (elevationTileJSON = tj));
 		current.landcover.then((tj) => !outdated && (landcoverTileJSON = tj));
+		current.contours.then((tj) => !outdated && (contoursTileJSON = tj));
 		return () => (outdated = true);
 	});
 
@@ -311,13 +315,18 @@
 		features: VectorState['features'] | SatelliteState['features']
 	): StyleSources | undefined {
 		const result: StyleSources = { schema };
-		if (needsOsm) {
+		// The vector tiles may carry the contour lines.
+		if (needsOsm || features.contours !== false) {
 			if (vectorTileJSON === undefined) return undefined;
 			if (vectorTileJSON) result.vector = vectorTileJSON;
 		}
 		if (features.terrain !== false || features.hillshade !== false) {
 			if (elevationTileJSON === undefined) return undefined;
 			if (elevationTileJSON) result.elevation = elevationTileJSON;
+		}
+		if (features.contours !== false) {
+			if (contoursTileJSON === undefined) return undefined;
+			if (contoursTileJSON) result.contours = contoursTileJSON;
 		}
 		return result;
 	}
@@ -553,7 +562,9 @@
 		satellite: satelliteTileJSON ?? undefined,
 		elevation: elevationTileJSON ?? undefined,
 		landcover: landcoverTileJSON ?? undefined,
+		contours: contoursTileJSON ?? undefined,
 	});
+	let hasContours = $derived(contoursAvailable(currentStyleKey, loadedSources));
 
 	/**
 	 * The style to export: the style as built, carrying a record of the options it came from, so that
@@ -786,6 +797,7 @@
 					satellite: satelliteTileJSON,
 					elevation: elevationTileJSON,
 					landcover: landcoverTileJSON,
+					contours: contoursTileJSON,
 				}}
 				pmtiles={pmtiles !== undefined}
 				server={ownServer}
@@ -806,6 +818,7 @@
 				assetsBase={sourceConfig.assets}
 				{overlayAvailable}
 				elevationAvailable={hasElevation}
+				{hasContours}
 				fontFaces={sources.fontFaces()}
 				{languages}
 			/>
@@ -819,6 +832,7 @@
 				layerGroups={vectorGroups.layerGroups}
 				textGroups={vectorGroups.textGroups}
 				{hasElevation}
+				{hasContours}
 				hasLandcover={landcoverAvailable(loadedSources)}
 				fontFaces={sources.fontFaces()}
 				{languages}

@@ -24,6 +24,7 @@
 		assetsBase,
 		overlayAvailable,
 		elevationAvailable,
+		hasContours,
 		fontFaces,
 		languages,
 	}: {
@@ -34,6 +35,8 @@
 		assetsBase: string;
 		overlayAvailable: boolean;
 		elevationAvailable: boolean;
+		/** Whether the tiles give the style contour lines to draw. */
+		hasContours: boolean;
 		fontFaces: Promise<FontFaceInfo[] | undefined>;
 		languages: Record<string, string>;
 	} = $props();
@@ -175,13 +178,16 @@
 	title="Terrain & hillshade"
 	description={elevationAvailable
 		? '3D elevation features rendered from an elevation source.'
-		: 'Unavailable — this server provides no elevation tiles.'}
-	onReset={elevationAvailable ? resetElevation : undefined}
-	changes={changes('features.terrain', 'features.hillshade')}
+		: hasContours
+			? 'Terrain and hillshade are unavailable — this server provides no elevation tiles.'
+			: 'Unavailable — this server provides no elevation tiles.'}
+	onReset={elevationAvailable || hasContours ? resetElevation : undefined}
+	changes={changes('features.terrain', 'features.hillshade', 'features.contours')}
 >
 	<ElevationOptions
 		bind:features={options.features}
 		lit={options.light !== false}
+		{hasContours}
 		disabled={!elevationAvailable}
 	/>
 </SidebarSection>

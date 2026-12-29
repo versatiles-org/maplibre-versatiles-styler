@@ -20,6 +20,7 @@
 		config,
 		assetsBase,
 		hasElevation,
+		hasContours,
 		hasLandcover,
 		fontFaces,
 		languages,
@@ -35,6 +36,8 @@
 		/** The server the font previews load their glyphs from. */
 		assetsBase: string;
 		hasElevation: boolean;
+		/** Whether the tiles give the style contour lines to draw. */
+		hasContours: boolean;
 		/** Whether the tiles give the style land cover to draw. */
 		hasLandcover: boolean;
 		fontFaces: Promise<FontFaceInfo[] | undefined>;
@@ -63,6 +66,7 @@
 	function resetElevation() {
 		options.features.terrain = defaults.features.terrain;
 		options.features.hillshade = defaults.features.hillshade;
+		options.features.contours = defaults.features.contours;
 	}
 	function resetMap() {
 		options.projection = defaults.projection;
@@ -147,13 +151,16 @@
 	title="Terrain & hillshade"
 	description={hasElevation
 		? '3D elevation features rendered from an elevation source.'
-		: 'Unavailable — this server provides no elevation tiles.'}
-	onReset={hasElevation ? resetElevation : undefined}
-	changes={changes('features.terrain', 'features.hillshade')}
+		: hasContours
+			? 'Terrain and hillshade are unavailable — this server provides no elevation tiles.'
+			: 'Unavailable — this server provides no elevation tiles.'}
+	onReset={hasElevation || hasContours ? resetElevation : undefined}
+	changes={changes('features.terrain', 'features.hillshade', 'features.contours')}
 >
 	<ElevationOptions
 		bind:features={options.features}
 		lit={options.light !== false}
+		{hasContours}
 		disabled={!hasElevation}
 	/>
 </SidebarSection>

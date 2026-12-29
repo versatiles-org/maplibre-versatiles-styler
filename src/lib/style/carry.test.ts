@@ -65,6 +65,14 @@ describe('carrying changes between styles', () => {
 		});
 	});
 
+	it('carries the contour lines to satellite and back', () => {
+		const changes = asApplied('colorful', { features: { contours: { opacity: 0.5 } } });
+		let step = switchStyle(noCarriedChanges(), 'colorful', changes, 'satellite');
+		expect(step.changes).toEqual(changes);
+		step = switchStyle(step.carried, 'satellite', step.changes, 'gray');
+		expect(step.changes).toEqual(changes);
+	});
+
 	it('brings back the colours of a palette when it is chosen again', () => {
 		const light = asApplied('colorful', { colors: { water: '#ff0000' }, text: { language: 'de' } });
 		let step = switchStyle(noCarriedChanges(), 'colorful', light, 'colorful-dark');

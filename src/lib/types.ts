@@ -5,11 +5,18 @@ export interface VersaTilesStylerConfig {
 	origin?: string;
 	/**
 	 * The tilesets the server has under other names than `osm-vector`, `satellite-raster`,
-	 * `elevation-raster` and `landcover-vector`: the address of the TileJSON of each, which may be relative to `origin`. The
-	 * vector tiles may be of the Shortbread, the OpenMapTiles or the Protomaps schema; the style is built
-	 * for the one they have. The land cover goes under Shortbread tiles only.
+	 * `elevation-raster`, `landcover-vector` and `contour-vector`: the address of the TileJSON of each,
+	 * which may be relative to `origin`. The vector tiles may be of the Shortbread, the OpenMapTiles or the
+	 * Protomaps schema; the style is built for the one they have. The land cover goes under Shortbread
+	 * tiles only, and the contour lines over those and satellite imagery.
 	 */
-	sources?: { vector?: string; satellite?: string; elevation?: string; landcover?: string };
+	sources?: {
+		vector?: string;
+		satellite?: string;
+		elevation?: string;
+		landcover?: string;
+		contours?: string;
+	};
 	/**
 	 * Offer tiles of other providers in the sidebar, such as OpenFreeMap. Default: `false`, which keeps
 	 * the styler to the VersaTiles server at `origin`.

@@ -53,6 +53,7 @@ describe('loadSources', () => {
 				`${ORIGIN}/tiles/satellite-raster/tiles.json`,
 				`${ORIGIN}/tiles/elevation-raster/tiles.json`,
 				`${ORIGIN}/tiles/landcover-vector/tiles.json`,
+				`${ORIGIN}/tiles/contour-vector/tiles.json`,
 			])
 		);
 		expect(urls.some((url) => url.includes('index.json'))).toBe(false);
@@ -114,6 +115,23 @@ describe('loadSources', () => {
 		expect(await load('/b/tiles.json')).toBeNull();
 	});
 
+	it('takes only contour lines for the contour lines', async () => {
+		const tileJSON = (fields: object) => ({
+			tilejson: '3.0.0',
+			tiles: ['/tiles/{z}/{x}/{y}'],
+			vector_layers: [{ id: 'contours', fields }],
+		});
+		mockServer({
+			'/a/tiles.json': tileJSON({ ele: 'Number', level: 'Number' }),
+			'/b/tiles.json': tileJSON({ height: 'Number' }),
+		});
+		const origin = 'https://contours.example.org';
+		const load = (path: string) =>
+			loadSources({ contours: `${origin}${path}`, assets: origin }).contours;
+		expect(await load('/a/tiles.json')).not.toBeNull();
+		expect(await load('/b/tiles.json')).toBeNull();
+	});
+
 	it('takes the tilesets a server has under other names, by address or by path', () => {
 		expect(
 			versatilesSources('https://tiles.example.org', {
@@ -125,6 +143,7 @@ describe('loadSources', () => {
 			satellite: 'https://tiles.example.org/tiles/satellite-raster/tiles.json',
 			elevation: 'https://dem.example.org/tiles.json',
 			landcover: 'https://tiles.example.org/tiles/landcover-vector/tiles.json',
+			contours: 'https://tiles.example.org/tiles/contour-vector/tiles.json',
 			assets: 'https://tiles.example.org',
 		});
 		// A path follows the server; an archive is no path.
@@ -222,6 +241,7 @@ describe('tilesetsFromIndex', () => {
 		expect(
 			tilesetsFromIndex([
 				'bathymetry-vector',
+				'contour-vector',
 				'elevation-raster',
 				'hillshade-vector',
 				'landcover-vector',
@@ -233,6 +253,7 @@ describe('tilesetsFromIndex', () => {
 			satellite: path('satellite-raster'),
 			elevation: path('elevation-raster'),
 			landcover: path('landcover-vector'),
+			contours: path('contour-vector'),
 		});
 	});
 
@@ -243,6 +264,9 @@ describe('tilesetsFromIndex', () => {
 			elevation: path('elevation'),
 			landcover: path('landcover-vectors'),
 		});
+		for (const name of ['contour', 'contours', 'contour-vectors', 'contours-vector.20261201']) {
+			expect(tilesetsFromIndex([name])).toEqual({ contours: path(name) });
+		}
 		expect(tilesetsFromIndex(['osm-vectors']).vector).toBe(path('osm-vectors'));
 		expect(tilesetsFromIndex(['osm-vector.20251201']).vector).toBe(path('osm-vector.20251201'));
 	});

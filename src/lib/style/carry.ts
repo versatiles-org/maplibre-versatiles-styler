@@ -28,6 +28,7 @@ export function noCarriedChanges(): CarriedChanges {
 const SHARED_PATHS: readonly (readonly string[])[] = [
 	['features', 'terrain'],
 	['features', 'hillshade'],
+	['features', 'contours'],
 	['features', 'landcover'],
 	['features', 'buildings'],
 	['light'],
@@ -37,6 +38,9 @@ const SHARED_PATHS: readonly (readonly string[])[] = [
 	['text'],
 	['icon'],
 ];
+
+/** The features the satellite style has too. */
+const SATELLITE_FEATURES = ['terrain', 'hillshade', 'contours'];
 
 /** Where the satellite style keeps the options of its map overlay. */
 const OVERLAY_GROUPS = ['layers', 'text', 'icon'];
@@ -53,7 +57,7 @@ function location(
 ): readonly string[] | undefined {
 	if (key !== 'satellite') return path;
 	if (path[0] === 'features') {
-		return path[1] === 'terrain' || path[1] === 'hillshade' ? path : undefined;
+		return SATELLITE_FEATURES.includes(path[1]) ? path : undefined;
 	}
 	if (OVERLAY_GROUPS.includes(path[0])) {
 		return changes.osmOverlay === false ? undefined : ['osmOverlay', ...path];

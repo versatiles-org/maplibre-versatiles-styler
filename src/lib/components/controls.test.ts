@@ -12,7 +12,7 @@ import { osm, satellite } from '@versatiles/style';
 /** Options without a control, and why. */
 const IGNORED: Record<string, string> = {
 	theme: 'the base style, chosen in the theme picker',
-	'features.contours': 'no control yet, see #41',
+	'features.contours.color': 'follows the color key `contour`, which has a control',
 	'features.bathymetry': 'no control yet',
 	'osmOverlay.layerOpacity': 'only for MapLibre GL JS 6, MapLibre Native drops the layers',
 };
@@ -33,6 +33,8 @@ const CONTROLS: Record<string, Control> = {
 	'features.hillshade.shadowColor': elevation('features.hillshade.shadowColor'),
 	'features.hillshade.highlightColor': elevation('features.hillshade.highlightColor'),
 	'features.hillshade.accentColor': elevation('features.hillshade.accentColor'),
+	'features.contours.opacity': elevation('features.contours.opacity'),
+	'features.contours.labels': elevation('features.contours.labels'),
 	'features.buildings': ['VectorStylePanel.svelte', 'options.features.buildings'],
 	'features.landcover': ['VectorStylePanel.svelte', 'options.features.landcover'],
 
@@ -134,8 +136,11 @@ function valueAt(tree: Tree, path: string[]): unknown {
 	return path.reduce<unknown>((node, key) => (isTree(node) ? node[key] : undefined), tree);
 }
 
-// Everything switched on, so that the options of terrain, hillshade and light are there to list.
-const everything = { light: true as const, features: { terrain: true, hillshade: true } };
+// Everything switched on, so that the options of terrain, hillshade, contours and light are there to list.
+const everything = {
+	light: true as const,
+	features: { terrain: true, hillshade: true, contours: true },
+};
 const osmResolved = osm.resolveOptions(everything) as unknown as Tree;
 const { osmOverlay, ...satelliteResolved } = satellite.resolveOptions(everything);
 
@@ -148,8 +153,10 @@ const overlayKeys = optionKeys(
 	satellite.layerGroups
 ).map((key) => (osmKeys.includes(key) && key !== 'theme' ? key : `osmOverlay.${key}`));
 const satelliteKeys = [...optionKeys(satelliteResolved as unknown as Tree, {}, {}), ...overlayKeys];
-// `sky.skyColor` is resolved only when it is set: the sky follows the water otherwise.
-const libraryKeys = [...new Set([...osmKeys, ...satelliteKeys, 'sky.skyColor'])].sort();
+// These are resolved only when they are set: the sky follows the water otherwise, and the contour lines
+// the palette.
+const UNSET = ['sky.skyColor', 'features.contours.color'];
+const libraryKeys = [...new Set([...osmKeys, ...satelliteKeys, ...UNSET])].sort();
 
 // The components as text.
 const sources = import.meta.glob<string>('./**/*.svelte', {

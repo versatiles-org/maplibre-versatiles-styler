@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { ResolvedHillshade, ResolvedTerrain } from '@versatiles/style';
+	import type { ResolvedContours, ResolvedHillshade, ResolvedTerrain } from '@versatiles/style';
 	import { osm } from '@versatiles/style';
 	import InputCheckbox from '../inputs/InputCheckbox.svelte';
 	import InputColor from '../inputs/InputColor.svelte';
@@ -8,18 +8,29 @@
 	let {
 		features = $bindable(),
 		lit,
+		hasContours,
 		disabled = false,
 	}: {
-		features: { terrain: ResolvedTerrain; hillshade: ResolvedHillshade };
+		features: {
+			terrain: ResolvedTerrain;
+			hillshade: ResolvedHillshade;
+			contours: ResolvedContours;
+		};
 		/** Whether the map has a light, which shades the hillshade without its accent color. */
 		lit: boolean;
+		/** Whether there are contour lines to draw. They come from tiles of their own. */
+		hasContours: boolean;
+		/** Whether there is no elevation source for terrain and hillshade. */
 		disabled?: boolean;
 	} = $props();
 
-	// What `terrain: true` and `hillshade: true` resolve to.
-	const enabled = osm.resolveOptions({ features: { terrain: true, hillshade: true } }).features;
+	// What `true` resolves to for each of them.
+	const enabled = osm.resolveOptions({
+		features: { terrain: true, hillshade: true, contours: true },
+	}).features;
 	const terrainDefaults = enabled.terrain as Exclude<ResolvedTerrain, false>;
 	const hillshadeDefaults = enabled.hillshade as Exclude<ResolvedHillshade, false>;
+	const contoursDefaults = enabled.contours as Exclude<ResolvedContours, false>;
 </script>
 
 <InputCheckbox
@@ -92,4 +103,34 @@
 			defaultValue={hillshadeDefaults.accentColor}
 		/>
 	</div>
+{/if}
+{#if hasContours}
+	<InputCheckbox
+		label="Contour lines"
+		hint="Draw lines of equal height. They show from zoom 8 on."
+		bind:value={
+			() => features.contours !== false,
+			(v) => (features.contours = v ? structuredClone(contoursDefaults) : false)
+		}
+		defaultValue={false}
+	/>
+	{#if features.contours}
+		<div class="nested">
+			<InputNumber
+				label="Opacity"
+				bind:value={features.contours.opacity}
+				defaultValue={contoursDefaults.opacity}
+				min={0}
+				max={1}
+				scale={100}
+				unit="%"
+			/>
+			<InputCheckbox
+				label="Heights"
+				hint="Write the height in meters on the major lines."
+				bind:value={features.contours.labels}
+				defaultValue={contoursDefaults.labels}
+			/>
+		</div>
+	{/if}
 {/if}

@@ -118,7 +118,7 @@ The `VersaTilesStylerControl` constructor accepts an optional config object:
 | Option            | Type       | Default                  | Description                                                                                                |
 | ----------------- | ---------- | ------------------------ | ---------------------------------------------------------------------------------------------------------- |
 | `origin`          | `string`   | `window.location.origin` | Base URL of the VersaTiles server. Can also be changed in the sidebar.                                     |
-| `sources`         | `object`   | –                        | TileJSON addresses of tilesets under other names: `{ vector, satellite, elevation, landcover }`            |
+| `sources`         | `object`   | –                        | TileJSON addresses of tilesets under other names: `{ vector, satellite, elevation, landcover, contours }`  |
 | `externalSources` | `boolean`  | `false`                  | Offer tiles of other providers in the sidebar: OpenFreeMap, Protomaps and custom addresses                 |
 | `addProtocol`     | `function` | –                        | MapLibre's `addProtocol`. With it, `externalSources` also offers tiles from PMTiles archives               |
 | `open`            | `boolean`  | `false`                  | Whether the sidebar is open initially, unless the URL hash says otherwise                                  |
@@ -176,12 +176,13 @@ By default the styler reads everything from the `origin`. Each of these is optio
 | `/tiles/landcover-vector/tiles.json`     | Land cover under the Shortbread themes, unless the vector tiles carry it |
 | `/tiles/satellite-raster/tiles.json`     | The satellite style                                                      |
 | `/tiles/elevation-raster/tiles.json`     | Terrain and hillshade                                                    |
+| `/tiles/contour-vector/tiles.json`       | Contour lines on the Shortbread themes, unless the vector tiles carry them, and on satellite |
 | `/tiles/index.json`                      | The names of the tilesets, for a server that has them under other names  |
 | `/assets/glyphs/{fontstack}/{range}.pbf` | Label fonts                                                              |
 | `/assets/glyphs/font_families.json`      | The font lists; without it, fonts are entered as glyph names             |
 | `/assets/sprites/base`                   | Icons                                                                    |
 
-The four TileJSON files and the list of tilesets are loaded in parallel when the control is added, and the style is set once they are in.
+The five TileJSON files and the list of tilesets are loaded in parallel when the control is added, and the style is set once they are in.
 
 A name in the list counts as a tileset with or without its format, in the plural or not, and with a version after a dot: `osm`, `osm-vector`, `osm-vectors` and `osm-vector.20251201` are all the vector tiles. Of several, the default name above is taken, else the last in sort order, which is the newest version. Tilesets named in `sources` are taken as they are.
 

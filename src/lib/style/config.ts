@@ -17,7 +17,7 @@ import type {
 } from '@versatiles/style';
 import { isPMTilesUrl } from './pmtiles';
 import { serializeSources, versatilesSources } from './sources';
-import type { ChosenSources, SourceConfig, VectorSchema } from './sources';
+import type { ChosenSources, SourceConfig, SourceName, VectorSchema } from './sources';
 
 export const PALETTES: readonly Palette[] = osm.palettes;
 export const DEFAULT_STYLE_KEY: StyleKey = 'colorful';
@@ -376,6 +376,29 @@ export interface StyleSources {
 	elevation?: TileJSONSpecification;
 	/** The land cover drawn under Shortbread tiles, which may also carry it themselves. */
 	landcover?: TileJSONSpecification;
+	/** The contour lines, which Shortbread tiles may also carry themselves. */
+	contours?: TileJSONSpecification;
+}
+
+/**
+ * The contour lines these sources give a style: those the vector tiles carry themselves, else the tileset
+ * of their own. Of the vector styles only the one for Shortbread draws them; satellite needs no vector
+ * tiles for it.
+ */
+function contoursSource(
+	sources: StyleSources,
+	isSatellite: boolean
+): TileJSONSpecification | undefined {
+	const { vector, contours, schema = 'shortbread' } = sources;
+	const shortbread = schema === 'shortbread';
+	if (shortbread && vector !== undefined && osm.supportsContours(vector)) return vector;
+	if (!shortbread && !isSatellite) return undefined;
+	return contours !== undefined && osm.supportsContours(contours) ? contours : undefined;
+}
+
+/** Whether a style can draw contour lines from these sources: what their switch depends on. */
+export function contoursAvailable(styleKey: StyleKey, sources: StyleSources): boolean {
+	return contoursSource(sources, styleKey === 'satellite') !== undefined;
 }
 
 /** The elevation features of a state, switched off where there is no elevation source. */
@@ -404,10 +427,12 @@ export function vectorOptions(
 	const builder = VECTOR_BUILDERS[sources.schema ?? 'shortbread'];
 	const {
 		landcover: _landcover,
-		contours,
+		contours: wanted,
 		bathymetry,
 		...shared
 	} = elevationFeatures(state.features, sources);
+	const lines = contoursSource(sources, false);
+	const contours = lines !== undefined && wanted;
 	// `omt` and `protomaps` have neither contour lines nor water depths, and throw on the options.
 	const features = builder.name === 'osm' ? { ...shared, contours, bathymetry } : shared;
 	const landcover = chosenLandcover(builder, state, sources);
@@ -419,6 +444,7 @@ export function vectorOptions(
 			base: assetsBase,
 			...(sources.vector ? { [builder.name]: sources.vector } : {}),
 			...(typeof landcover === 'object' ? { landcover } : {}),
+			...(contours ? { contours: lines } : {}),
 			...elevationUrl(sources),
 		},
 	};
@@ -439,14 +465,17 @@ export function satelliteOptions(
 	sources: StyleSources
 ): SatelliteOptions {
 	const overlay = sources.vector !== undefined && overlaySupported(sources.schema);
+	const lines = contoursSource(sources, true);
+	const contours = lines !== undefined && state.features.contours;
 	return {
 		...state,
 		osmOverlay: overlay ? state.osmOverlay : false,
-		features: elevationFeatures(state.features, sources),
+		features: { ...elevationFeatures(state.features, sources), contours },
 		urls: {
 			base: assetsBase,
 			...(sources.satellite ? { satellite: sources.satellite } : {}),
 			...(overlay ? { osm: sources.vector } : {}),
+			...(contours ? { contours: lines } : {}),
 			...elevationUrl(sources),
 		},
 	};
@@ -573,19 +602,20 @@ export function codeTargets(
  * The `urls` a snippet names for these sources: the assets server as `base`, and every tile source that
  * is not the one a VersaTiles server at `base` would have.
  *
- * Vector tiles that carry the land cover themselves are named as the land cover too: a URL does not
- * say so, as their TileJSON does.
+ * Vector tiles that carry the land cover or the contour lines themselves are named as those too: a URL
+ * does not say so, as their TileJSON does.
  */
 function codeUrls(
 	styleKey: StyleKey,
 	vectorState: VectorState,
+	satelliteState: SatelliteState,
 	config: SourceConfig,
 	sources: StyleSources
 ): Record<string, string> {
 	const schema = sources.schema ?? 'shortbread';
 	const defaults = versatilesSources(config.assets);
 	const urls: Record<string, string> = { base: config.assets };
-	const add = (key: string, name: 'vector' | 'satellite' | 'elevation' | 'landcover') => {
+	const add = (key: string, name: SourceName) => {
 		const url = config[name];
 		if (url !== undefined && url !== defaults[name]) urls[key] = url;
 	};
@@ -600,6 +630,12 @@ function codeUrls(
 			if (landcover !== sources.vector) add('landcover', 'landcover');
 			else if (config.vector !== undefined) urls.landcover = config.vector;
 		}
+	}
+	const isSatellite = styleKey === 'satellite';
+	const lines = contoursSource(sources, isSatellite);
+	if (lines !== undefined && (isSatellite ? satelliteState : vectorState).features.contours) {
+		if (lines !== sources.vector) add('contours', 'contours');
+		else if (config.vector !== undefined) urls.contours = config.vector;
 	}
 	add('elevation', 'elevation');
 	return urls;
@@ -634,7 +670,7 @@ export function styleCode(
 ): string {
 	const schema = sources.schema ?? 'shortbread';
 	// `toCode` must see URLs only, never the loaded TileJSONs: the snippet loads its own.
-	const urls = codeUrls(styleKey, vectorState, config, sources);
+	const urls = codeUrls(styleKey, vectorState, satelliteState, config, sources);
 	const code =
 		styleKey === 'satellite'
 			? satellite.toCode(

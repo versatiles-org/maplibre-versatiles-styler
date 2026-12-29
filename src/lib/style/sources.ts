@@ -2,7 +2,7 @@ import { fetchFontFaces, fetchTileJSON, guessSchema, osm } from '@versatiles/sty
 import type { FontFaceInfo, TileJSONSpecification } from '@versatiles/style';
 import { isPMTilesUrl, loadArchiveTileJSON, pmtilesUrl } from './pmtiles';
 
-export type SourceName = 'vector' | 'satellite' | 'elevation' | 'landcover';
+export type SourceName = 'vector' | 'satellite' | 'elevation' | 'landcover' | 'contours';
 
 /**
  * Where a style gets its tiles and assets from. The tile sources are TileJSON URLs, or the `pmtiles://`
@@ -20,6 +20,8 @@ export interface SourceConfig {
 	 * tiles that carry it themselves need none.
 	 */
 	landcover?: string;
+	/** The contour lines drawn over Shortbread tiles, which may carry them themselves, and imagery. */
+	contours?: string;
 	assets: string;
 }
 
@@ -50,6 +52,7 @@ export interface LoadedSources {
 	readonly satellite: Promise<LoadedTileJSON>;
 	readonly elevation: Promise<LoadedTileJSON>;
 	readonly landcover: Promise<LoadedTileJSON>;
+	readonly contours: Promise<LoadedTileJSON>;
 	/** The font faces the assets server publishes; fetched on the first call only. */
 	fontFaces(): Promise<FontFaceInfo[] | undefined>;
 }
@@ -128,17 +131,21 @@ const TILEJSON_DEFAULTS: Record<string, Partial<TileJSONSpecification>> = {
 /** The addresses of tile sources, by what they are used for. */
 export type SourceUrls = Partial<Record<SourceName, string>>;
 
-/** The tilesets of a VersaTiles server: what each name starts with, and the name it has by default. */
+/**
+ * The tilesets of a VersaTiles server: what each name starts with, as a pattern, and the name it has by
+ * default.
+ */
 const TILESETS: Record<SourceName, { base: string; name: string }> = {
 	vector: { base: 'osm', name: 'osm-vector' },
 	satellite: { base: 'satellite', name: 'satellite-raster' },
 	elevation: { base: 'elevation', name: 'elevation-raster' },
 	landcover: { base: 'landcover', name: 'landcover-vector' },
+	contours: { base: 'contours?', name: 'contour-vector' },
 };
 
 /**
  * The sources of a VersaTiles server: its tilesets `osm-vector`, `satellite-raster`,
- * `elevation-raster` and `landcover-vector`, and its assets.
+ * `elevation-raster`, `landcover-vector` and `contour-vector`, and its assets.
  * A server that has a tileset under another name says so in `tilesets`, by the address of its TileJSON,
  * which may be relative to the origin. An origin that is no URL has no tiles.
  */
@@ -157,6 +164,7 @@ export function versatilesSources(origin: string, tilesets: SourceUrls = {}): So
 		satellite: tileJSON('satellite'),
 		elevation: tileJSON('elevation'),
 		landcover: tileJSON('landcover'),
+		contours: tileJSON('contours'),
 		assets: origin,
 	};
 }
@@ -203,7 +211,7 @@ export async function fetchTilesetIndex(origin: string): Promise<SourceUrls> {
  * first style can only be built once its TileJSON is in (VersaTiles servers publish relative tile URLs,
  * which MapLibre cannot resolve). A source that fails to load counts as unavailable, and so does one
  * that holds the wrong kind of tiles: imagery where vector tiles belong, or the other way round, or
- * anything but land cover where the land cover belongs.
+ * anything but land cover or contour lines where those belong.
  * Repeated requests for the same URL are served from `@versatiles/style`'s response cache.
  *
  * `settled` is the config these sources end up as while that is still being found out: a VersaTiles
@@ -212,10 +220,11 @@ export async function fetchTilesetIndex(origin: string): Promise<SourceUrls> {
  * other address replace these.
  */
 export function loadSources(config: SourceConfig, settled?: Promise<SourceConfig>): LoadedSources {
-	const fits = (name: SourceName, tileJSON: TileJSONSpecification): boolean =>
-		name === 'landcover'
-			? osm.supportsLandcover(tileJSON)
-			: 'vector_layers' in tileJSON === (name === 'vector');
+	const fits = (name: SourceName, tileJSON: TileJSONSpecification): boolean => {
+		if (name === 'landcover') return osm.supportsLandcover(tileJSON);
+		if (name === 'contours') return osm.supportsContours(tileJSON);
+		return 'vector_layers' in tileJSON === (name === 'vector');
+	};
 	const load = (name: SourceName): Promise<LoadedTileJSON> => {
 		const url = config[name];
 		if (url === undefined) return Promise.resolve(null);
@@ -246,6 +255,7 @@ export function loadSources(config: SourceConfig, settled?: Promise<SourceConfig
 		satellite: load('satellite'),
 		elevation: load('elevation'),
 		landcover: load('landcover'),
+		contours: load('contours'),
 		fontFaces: () => (fontFaces ??= fetchFontFaces({ base: config.assets }).catch(() => undefined)),
 	};
 }
@@ -287,6 +297,7 @@ export function sourceStatus(
 			satellite: 'image',
 			elevation: 'elevation',
 			landcover: 'land cover',
+			contours: 'contour',
 		}[name];
 		return { state: 'error', text: `No ${kind} tiles could be loaded from this address.` };
 	}
@@ -339,7 +350,7 @@ export function parseSources(value: unknown): ChosenSources | undefined {
 	const assets = text('assets');
 	if (!assets) return undefined;
 	const config: SourceConfig = { assets };
-	for (const name of ['vector', 'satellite', 'elevation', 'landcover'] as const) {
+	for (const name of ['vector', 'satellite', 'elevation', 'landcover', 'contours'] as const) {
 		const url = text(name);
 		if (url) config[name] = url;
 	}

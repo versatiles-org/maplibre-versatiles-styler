@@ -142,6 +142,7 @@
 	{#if shortbread}
 		{@render found('landcover', 'Land cover', 'Not on this server')}
 	{/if}
+	{@render found('contours', 'Contour lines', 'Not on this server')}
 {:else if provider === 'custom'}
 	{@render address('vector', 'Vector tiles', 'TileJSON or PMTiles address')}
 	{#if schemaUnknown}
@@ -162,6 +163,7 @@
 	{#if shortbread}
 		{@render address('landcover', 'Land cover', 'TileJSON address')}
 	{/if}
+	{@render address('contours', 'Contour lines', 'TileJSON address')}
 	<div class="entry text-container">
 		<label for="{uid}-assets">Fonts & icons</label>
 		<div class="input">

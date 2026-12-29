@@ -21,6 +21,7 @@ import {
 	buildVectorStyle,
 	buildSatelliteStyle,
 	codeTargets,
+	contoursAvailable,
 	containerBackground,
 	inspectSources,
 	landcoverAvailable,
@@ -736,6 +737,69 @@ describe('styleCode for other sources', () => {
 		expect(code).toContain(
 			'protomaps: "pmtiles://https://data.source.coop/protomaps/openstreetmap/v4.pmtiles"'
 		);
+	});
+});
+
+describe('contour lines', () => {
+	const layer = { id: 'contours', fields: { ele: 'Number', level: 'Number' } };
+	const own = tileJSON('contour-vector', {
+		vector_layers: [layer],
+	} as Partial<TileJSONSpecification>);
+	const merged = tileJSON('osm-vector', {
+		vector_layers: [{ id: 'land', fields: { kind: 'String' } }, layer],
+	} as Partial<TileJSONSpecification>);
+	const { contours } = osm.resolveOptions({ features: { contours: true } }).features;
+	const vector = vectorDefaults('gray');
+	vector.features.contours = contours;
+	const imagery = satelliteDefaults();
+	imagery.features.contours = contours;
+	const lineSource = (style: ReturnType<typeof buildVectorStyle>) =>
+		(style.layers.find(({ id }) => id === 'contour') as { source?: string } | undefined)?.source;
+
+	it('are available from a tileset of their own or in Shortbread tiles', () => {
+		const omtSources: StyleSources = { vector: omtTileJSON, schema: 'openmaptiles', contours: own };
+		expect(contoursAvailable('gray', { vector: osmTileJSON })).toBe(false);
+		expect(contoursAvailable('gray', { vector: osmTileJSON, contours: own })).toBe(true);
+		expect(contoursAvailable('gray', { vector: merged })).toBe(true);
+		expect(contoursAvailable('gray', omtSources)).toBe(false);
+		expect(contoursAvailable('satellite', omtSources)).toBe(true);
+	});
+
+	it('are drawn from where they are, and only if switched on', () => {
+		const build = (state: typeof vector, sources: StyleSources) =>
+			lineSource(buildVectorStyle('gray', state, ORIGIN, sources));
+		const sources = { vector: osmTileJSON, contours: own };
+		expect(build(vectorDefaults('gray'), sources)).toBeUndefined();
+		expect(build(vector, sources)).toBe('versatiles-contours');
+		expect(build(vector, { vector: merged })).toBe('versatiles-shortbread');
+		expect(build(vector, { vector: osmTileJSON })).toBeUndefined();
+	});
+
+	it('are drawn over satellite imagery, with or without the overlay', () => {
+		const build = (state: typeof imagery, sources: StyleSources) =>
+			lineSource(buildSatelliteStyle(state, ORIGIN, { satellite: satelliteTileJSON, ...sources }));
+		const bare = { ...imagery, osmOverlay: false as const };
+		expect(build(imagery, { vector: osmTileJSON, contours: own })).toBe('versatiles-contours');
+		expect(build(bare, { contours: own })).toBe('versatiles-contours');
+		expect(build(imagery, { vector: merged })).toBe('versatiles-shortbread');
+		expect(build(bare, { vector: merged })).toBe('versatiles-contours');
+		expect(build(imagery, { vector: osmTileJSON })).toBeUndefined();
+	});
+
+	it('are named in the code where the server has none under the usual name', () => {
+		const code = (key: 'gray' | 'satellite', url: string | undefined, sources: StyleSources) =>
+			styleCode(key, vector, imagery, { ...CONFIG, ...(url ? { contours: url } : {}) }, sources);
+		const url = 'https://contours.example.org/tiles.json';
+		for (const key of ['gray', 'satellite'] as const) {
+			const usual = code(key, undefined, { vector: osmTileJSON, contours: own });
+			expect(usual).toContain('contours: true');
+			expect(usual).not.toContain('contours: "');
+			const other = code(key, url, { vector: osmTileJSON, contours: own });
+			expect(other).toContain(`contours: "${url}"`);
+			const inVector = code(key, undefined, { vector: merged });
+			expect(inVector).toContain(`contours: "${CONFIG.vector}"`);
+			expect(code(key, undefined, { vector: osmTileJSON })).not.toContain('contours');
+		}
 	});
 });
 
