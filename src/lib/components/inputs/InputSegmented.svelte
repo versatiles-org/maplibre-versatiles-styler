@@ -70,7 +70,7 @@
 	{#snippet children(uid)}
 		<div id={uid} class="segmented" role="radiogroup" aria-label={label}>
 			{#each options as option, index (option.value)}
-				{@const checked = index === selectedIndex}
+				{const checked = $derived(index === selectedIndex)}
 				<button
 					type="button"
 					role="radio"

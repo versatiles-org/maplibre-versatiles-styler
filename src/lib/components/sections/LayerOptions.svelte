@@ -47,8 +47,8 @@
 
 <!-- What a border or a path has beyond its opacity: its dash and its width. -->
 {#snippet line(node: LayerNode)}
-	{@const style = lineStyle(layers, node)}
-	{@const usual = lineStyle(defaults, node)}
+	{const style = $derived(lineStyle(layers, node))}
+	{const usual = $derived(lineStyle(defaults, node))}
 	{#if style && usual}
 		<InputSegmented
 			label="Line"
@@ -101,9 +101,9 @@
 
 {#snippet tree(list: LayerNode[])}
 	{#each list as node (node.key)}
-		{@const id = node.path.join('.')}
-		{@const hasChildren = node.children.length > 0}
-		{@const expandable = hasChildren || node.line}
+		{const id = $derived(node.path.join('.'))}
+		{const hasChildren = $derived(node.children.length > 0)}
+		{const expandable = $derived(hasChildren || node.line)}
 		<InputVisibility
 			label={node.label}
 			name={id}

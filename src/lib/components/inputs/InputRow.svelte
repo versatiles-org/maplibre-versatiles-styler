@@ -48,13 +48,12 @@
 	}
 </script>
 
-<div class="entry {containerClass}" class:disabled class:modified={isModified}>
+<div class={['entry', containerClass, { disabled, modified: isModified }]}>
 	<div class="label">
 		{#if onToggle}
 			<button
 				type="button"
-				class="expander"
-				class:expanded
+				class={['expander', { expanded }]}
 				aria-expanded={expanded}
 				aria-label="{expanded ? 'Collapse' : 'Expand'} {label}"
 				onclick={onToggle}

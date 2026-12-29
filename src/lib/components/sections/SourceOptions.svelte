@@ -84,7 +84,7 @@
 
 <!-- An address someone types, with what loading it gave below. -->
 {#snippet address(name: SourceName, label: string, placeholder: string)}
-	{@const state = status(name)}
+	{const state = $derived(status(name))}
 	<div class="entry text-container">
 		<label for="{uid}-{name}">{label}</label>
 		<div class="input">
@@ -97,17 +97,17 @@
 			/>
 		</div>
 		{#if state.state !== 'none'}
-			<p class="source-status" class:error={state.state === 'error'}>{state.text}</p>
+			<p class={['source-status', { error: state.state === 'error' }]}>{state.text}</p>
 		{/if}
 	</div>
 {/snippet}
 
 <!-- A source that is not typed: what it is, read from what loading it gave. -->
 {#snippet found(name: SourceName, label: string, missing: string)}
-	{@const state = status(name)}
+	{const state = $derived(status(name))}
 	<div class="entry source-found">
 		<span class="label">{label}</span>
-		<span class="source-status" class:error={state.state === 'error' && !missing}>
+		<span class={['source-status', { error: state.state === 'error' && !missing }]}>
 			{state.state === 'error' && missing ? missing : state.text}
 		</span>
 	</div>

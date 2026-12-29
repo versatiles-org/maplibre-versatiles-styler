@@ -9,8 +9,7 @@
 
 <!-- A style as a small map in its own colours; satellite as a patch of imagery. -->
 <span
-	class="theme-card"
-	class:satellite-card={!swatch}
+	class={['theme-card', { 'satellite-card': !swatch }]}
 	style:--land={swatch?.land}
 	style:--water={swatch?.water}
 	style:--park={swatch?.park}

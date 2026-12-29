@@ -286,8 +286,7 @@
 			<label class="color-picker-text">
 				<span aria-hidden="true">Hex</span>
 				<input
-					class="color-picker-hex"
-					class:invalid={hexError !== undefined}
+					class={['color-picker-hex', { invalid: hexError !== undefined }]}
 					type="text"
 					aria-label="Hex"
 					aria-invalid={hexError !== undefined}

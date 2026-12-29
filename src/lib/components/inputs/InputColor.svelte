@@ -114,8 +114,7 @@
 	{#snippet children(uid)}
 		<input
 			id={uid}
-			class="color-text"
-			class:invalid
+			class={['color-text', { invalid }]}
 			type="text"
 			value={shown}
 			{disabled}

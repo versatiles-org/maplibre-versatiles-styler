@@ -160,8 +160,7 @@
 
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
-			class="drop-area"
-			class:dragging
+			class={['drop-area', { dragging }]}
 			ondragover={(event) => {
 				event.preventDefault();
 				dragging = true;
@@ -204,8 +203,8 @@
 				{/if}
 			</div>
 		{:else if result}
-			{@const kind = KINDS[result.kind]}
-			{@const changes = countSettings(result.config)}
+			{const kind = $derived(KINDS[result.kind])}
+			{const changes = $derived(countSettings(result.config))}
 			<div class="import-report" role="status">
 				<p class="import-headline">
 					Recognised {kind.name} — <strong>{result.styleKey}</strong>
@@ -228,15 +227,15 @@
 					<p class="import-note">Worth knowing before you apply:</p>
 					<ul class="import-diagnostics">
 						{#each groups.warnings as d, index (index)}
-							{@const alternatives = swatches(d)}
+							{const alternatives = $derived(swatches(d))}
 							<li>
 								{d.message}
 								{#if alternatives}
-									{@const winner = chosen(d)}
+									{const winner = $derived(chosen(d))}
 									<!-- The whole point of the payload: the colours it had to choose between. -->
 									<ul class="import-swatches">
 										{#each alternatives as option, i (i)}
-											<li class:won={option.color === winner}>
+											<li class={{ won: option.color === winner }}>
 												<span class="import-swatch" style:--swatch={option.color}></span>
 												<code>{option.color}</code>
 												<span class="import-swatch-label">{option.label}</span>

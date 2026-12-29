@@ -89,9 +89,7 @@
 </script>
 
 <span
-	class="font-preview"
-	class:ready={status === 'ready'}
-	class:missing={status === 'missing'}
+	class={['font-preview', { ready: status === 'ready', missing: status === 'missing' }]}
 	{@attach observe}
 >
 	<canvas bind:this={canvas} aria-hidden="true"></canvas>

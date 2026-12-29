@@ -104,8 +104,8 @@
 				</p>
 			{:else}
 				{#each result.layers as layer (layer.id)}
-					{@const node = layer.group ? findLayerNode(nodes, layer.group) : undefined}
-					{@const properties = propertyEntries(layer)}
+					{const node = $derived(layer.group ? findLayerNode(nodes, layer.group) : undefined)}
+					{const properties = $derived(propertyEntries(layer))}
 					<div class="inspect-item">
 						<p class="inspect-title">
 							{layer.group ? groupLabel(layer.group) : layer.id}

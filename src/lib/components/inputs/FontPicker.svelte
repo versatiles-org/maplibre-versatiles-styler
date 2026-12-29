@@ -289,8 +289,7 @@
 			/>
 			<button
 				type="button"
-				class="font-picker-filter-button"
-				class:active={shared.scripts.length > 0}
+				class={['font-picker-filter-button', { active: shared.scripts.length > 0 }]}
 				aria-expanded={filterOpen}
 				aria-controls="{uid}-filter"
 				title="Show only fonts that can write these scripts"
@@ -350,7 +349,7 @@
 					<p class="font-picker-status" role="status">{inViewStatus}</p>
 				{/if}
 				{#each regions as region (region.name)}
-					{@const selection = regionSelection(region.scripts, available, shared.scripts)}
+					{const selection = $derived(regionSelection(region.scripts, available, shared.scripts))}
 					<div class="font-picker-region" role="group" aria-label={region.name}>
 						<label class="font-picker-region-name">
 							<input
@@ -367,12 +366,11 @@
 						</label>
 						<div class="font-picker-chips">
 							{#each region.scripts as script (script)}
-								{@const selected = shared.scripts.includes(script)}
-								{@const examples = scriptExamples(script)}
+								{const selected = $derived(shared.scripts.includes(script))}
+								{const examples = $derived(scriptExamples(script))}
 								<button
 									type="button"
-									class="font-picker-chip"
-									class:muted={!selected && counts[script] === 0}
+									class={['font-picker-chip', { muted: !selected && counts[script] === 0 }]}
 									aria-pressed={selected}
 									title={examples ? `e.g. ${examples}` : undefined}
 									onclick={() => shared.toggleScript(script)}
@@ -403,12 +401,13 @@
 			{#if used.length > 0}
 				<li class="font-picker-heading" role="presentation">Used in this style</li>
 				{#each used as { face, labels } (face.id)}
-					{@const key = `used:${face.id}`}
+					{const key = $derived(`used:${face.id}`)}
 					<li
 						id="{uid}-{key}"
-						class="font-picker-option font-picker-used"
-						class:active={key === activeKey}
-						class:selected={face.id === value}
+						class={[
+							'font-picker-option font-picker-used',
+							{ active: key === activeKey, selected: face.id === value },
+						]}
 						role="option"
 						aria-selected={face.id === value}
 						aria-label="{face.title}, used by {labels.join(', ')}"
@@ -432,14 +431,15 @@
 				</li>
 			{/if}
 			{#each families as { family, face } (family.name)}
-				{@const key = `family:${family.name}`}
-				{@const isOpen = expanded === family.name}
-				{@const note = familyNote(family)}
+				{const key = $derived(`family:${family.name}`)}
+				{const isOpen = $derived(expanded === family.name)}
+				{const note = $derived(familyNote(family))}
 				<li
 					id="{uid}-{key}"
-					class="font-picker-option font-picker-family-row"
-					class:active={key === activeKey}
-					class:selected={current?.family === family.name}
+					class={[
+						'font-picker-option font-picker-family-row',
+						{ active: key === activeKey, selected: current?.family === family.name },
+					]}
 					role="option"
 					aria-selected={current?.family === family.name}
 					aria-label={family.name}
@@ -460,8 +460,10 @@
 					</span>
 				</li>
 				{#if isOpen}
-					{@const base = current?.family === family.name ? current : closestFace(family, style)}
-					{@const choices = styleChoices(family, styleOf(base))}
+					{const base = $derived(
+						current?.family === family.name ? current : closestFace(family, style)
+					)}
+					{const choices = $derived(styleChoices(family, styleOf(base)))}
 					<li class="font-picker-styles" role="presentation">
 						{#if choices.widths.length > 1}
 							<div class="font-picker-style-row" role="group" aria-label="Width">
