@@ -12,6 +12,8 @@ import { osm, satellite } from '@versatiles/style';
 /** Options without a control, and why. */
 const IGNORED: Record<string, string> = {
 	theme: 'the base style, chosen in the theme picker',
+	'features.contours': 'no control yet, see #41',
+	'features.bathymetry': 'no control yet',
 	'osmOverlay.layerOpacity': 'only for MapLibre GL JS 6, MapLibre Native drops the layers',
 };
 
