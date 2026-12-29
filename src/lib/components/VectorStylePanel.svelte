@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { FontFaceInfo, LayerGroupMap, TextGroupMap } from '@versatiles/style';
-	import { configChangeCount, type VectorState } from '../style/config';
+	import type { FontFaceInfo, LayerGroupMap, Palette, TextGroupMap } from '@versatiles/style';
+	import { configChangeCount, editVectorColor, type VectorState } from '../style/config';
 	import SidebarSection from './SidebarSection.svelte';
 	import ColorOptions from './sections/ColorOptions.svelte';
 	import RecolorOptions from './sections/RecolorOptions.svelte';
@@ -13,6 +13,7 @@
 
 	let {
 		options = $bindable(),
+		theme,
 		defaults,
 		layerGroups,
 		textGroups,
@@ -24,6 +25,7 @@
 		languages,
 	}: {
 		options: VectorState;
+		theme: Palette;
 		defaults: VectorState;
 		/** Which layer groups and label topics the style has: those of the vector tiles' schema. */
 		layerGroups: LayerGroupMap;
@@ -103,7 +105,11 @@
 	onReset={resetIndividualColors}
 	changes={changes('colors')}
 >
-	<ColorOptions bind:colors={options.colors} defaults={defaults.colors} />
+	<ColorOptions
+		colors={options.colors}
+		defaults={defaults.colors}
+		onedit={(key, value) => (options.colors = editVectorColor(theme, options.colors, key, value))}
+	/>
 </SidebarSection>
 <SidebarSection
 	title="Color adjustments"

@@ -1,11 +1,13 @@
 <script lang="ts">
 	import type { Map as MLGLMap, MapMouseEvent, StyleSpecification } from 'maplibre-gl';
 	import { osm } from '@versatiles/style';
-	import type { Palette } from '@versatiles/style';
+	import type { Palette, ResolvedColors } from '@versatiles/style';
 	import type { VersaTilesStylerConfig } from '../types';
 	import {
 		PALETTES,
 		DEFAULT_STYLE_KEY,
+		editOverlayColor,
+		editVectorColor,
 		vectorDefaults,
 		satelliteDefaults,
 		vectorStateFromConfig,
@@ -412,6 +414,9 @@
 				layerGroups,
 				colors: overlay.colors,
 				colorDefaults: defaults.colors,
+				editColor: (key: keyof ResolvedColors, value: string) => {
+					overlay.colors = editOverlayColor(overlay.theme, overlay.colors, key, value);
+				},
 				layers: overlay.layers,
 				layerDefaults: defaults.layers,
 			};
@@ -421,6 +426,14 @@
 			layerGroups,
 			colors: vectorState.colors,
 			colorDefaults: currentVectorDefaults.colors,
+			editColor: (key: keyof ResolvedColors, value: string) => {
+				vectorState.colors = editVectorColor(
+					currentStyleKey as Palette,
+					vectorState.colors,
+					key,
+					value
+				);
+			},
 			layers: vectorState.layers,
 			layerDefaults: currentVectorDefaults.layers,
 		};
@@ -799,6 +812,7 @@
 		{:else if currentVectorDefaults}
 			<VectorStylePanel
 				bind:options={vectorState}
+				theme={currentStyleKey as Palette}
 				config={minimal}
 				assetsBase={sourceConfig.assets}
 				defaults={currentVectorDefaults}
@@ -850,6 +864,7 @@
 		{container}
 		colors={inspectTargets.colors}
 		colorDefaults={inspectTargets.colorDefaults}
+		oncoloredit={inspectTargets.editColor}
 		layers={inspectTargets.layers}
 		layerDefaults={inspectTargets.layerDefaults}
 		layerGroups={inspectTargets.layerGroups}

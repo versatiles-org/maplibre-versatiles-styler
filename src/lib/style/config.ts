@@ -149,6 +149,37 @@ export function overlayDefaults(theme: Palette): ResolvedSatelliteOverlay {
 }
 
 /**
+ * The colours of a vector style after `key` is set to `value`.
+ *
+ * Some keys follow another until they are set: the POI categories follow `labelPoi`, for one. The state
+ * holds every colour, which would count as setting them all, so the ones that only follow are left out
+ * and resolved anew. A colour that was set on its own stays.
+ */
+export function editVectorColor(
+	theme: Palette,
+	colors: ResolvedColors,
+	key: keyof ResolvedColors,
+	value: string
+): ResolvedColors {
+	const own = osm.minimizeOptions({ theme, colors }).colors;
+	return osm.resolveOptions({ theme, colors: { ...own, [key]: value } }).colors;
+}
+
+/** The same for the satellite overlay, whose label colours are not those of its theme. */
+export function editOverlayColor(
+	theme: Palette,
+	colors: ResolvedColors,
+	key: keyof ResolvedColors,
+	value: string
+): ResolvedColors {
+	const { osmOverlay } = satellite.minimizeOptions({ osmOverlay: { theme, colors } });
+	const own = typeof osmOverlay === 'object' ? osmOverlay.colors : undefined;
+	const edited = { theme, colors: { ...own, [key]: value } };
+	return (satellite.resolveOptions({ osmOverlay: edited }).osmOverlay as ResolvedSatelliteOverlay)
+		.colors;
+}
+
+/**
  * What the `sun` of @versatiles/style v6 left unset, and `light` sets otherwise: its direction and
  * altitude, and its default anchor, 'viewport'.
  */

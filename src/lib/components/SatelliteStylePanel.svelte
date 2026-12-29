@@ -1,7 +1,8 @@
 <script lang="ts">
-	import { satellite, type FontFaceInfo } from '@versatiles/style';
+	import { satellite, type FontFaceInfo, type ResolvedColors } from '@versatiles/style';
 	import {
 		configChangeCount,
+		editOverlayColor,
 		overlayDefaults,
 		satelliteDefaults,
 		type SatelliteState,
@@ -63,6 +64,10 @@
 	function resetOverlayRecolor() {
 		if (options.osmOverlay && overlay)
 			options.osmOverlay.recolor = structuredClone(overlay.recolor);
+	}
+	function editColor(key: keyof ResolvedColors, value: string) {
+		const target = options.osmOverlay;
+		if (target) target.colors = editOverlayColor(target.theme, target.colors, key, value);
 	}
 	function resetOverlayColors() {
 		if (options.osmOverlay && overlay) options.osmOverlay.colors = structuredClone(overlay.colors);
@@ -126,7 +131,7 @@
 		onReset={resetOverlayColors}
 		changes={changes('osmOverlay.colors')}
 	>
-		<ColorOptions bind:colors={options.osmOverlay.colors} defaults={overlay.colors} />
+		<ColorOptions colors={options.osmOverlay.colors} defaults={overlay.colors} onedit={editColor} />
 	</SidebarSection>
 	<SidebarSection
 		title="Overlay color adjustments"

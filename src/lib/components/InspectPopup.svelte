@@ -19,6 +19,7 @@
 		container,
 		colors,
 		colorDefaults,
+		oncoloredit,
 		layers,
 		layerDefaults,
 		layerGroups,
@@ -30,10 +31,12 @@
 		container: HTMLElement;
 		/**
 		 * The palette being edited, absent for a style that has none (satellite without its overlay).
-		 * Written in place, like the sections write the options they are given.
 		 */
 		colors?: ResolvedColors;
 		colorDefaults?: ResolvedColors;
+		/** Sets a color, and with it the ones that follow it. */
+		oncoloredit?: (key: keyof ResolvedColors, value: string) => void;
+		/** Written in place, like the sections write the options they are given. */
 		layers?: ResolvedLayerGroups;
 		layerDefaults?: ResolvedLayerGroups;
 		layerGroups?: LayerGroupMap;
@@ -131,7 +134,7 @@
 										name={row.properties.join(', ')}
 										bind:value={
 											() => colors[row.key as keyof ResolvedColors],
-											(value) => (colors[row.key as keyof ResolvedColors] = value)
+											(value) => oncoloredit?.(row.key as keyof ResolvedColors, value)
 										}
 										defaultValue={colorDefaults[row.key as keyof ResolvedColors]}
 									/>

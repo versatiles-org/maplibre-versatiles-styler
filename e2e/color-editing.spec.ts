@@ -354,6 +354,19 @@ test.describe('color field', () => {
 		await colorsSection(page).locator('summary').click();
 	});
 
+	test('the POI categories follow the POI color until they are set', async ({ page }) => {
+		const field = (key: string) => colorRow(page, key).locator('input.color-text');
+		await field('labelPoiFood').fill('#123456');
+		await field('labelPoiFood').press('Enter');
+		await field('labelPoi').fill('#ff0000');
+		await field('labelPoi').press('Enter');
+		await expect(field('labelPoiShop')).toHaveValue('#FF0000');
+		await expect(field('labelPoiFood')).toHaveValue('#123456');
+		await expect
+			.poll(() => hashConfig(page))
+			.toEqual({ colors: { labelPoi: '#FF0000', labelPoiFood: '#123456' } });
+	});
+
 	test('takes a color with alpha, and shows it over a checkerboard', async ({ page }) => {
 		const water = colorRow(page, 'water');
 		const field = water.locator('input.color-text');

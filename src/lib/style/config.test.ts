@@ -13,6 +13,8 @@ import {
 	vectorDefaults,
 	satelliteDefaults,
 	overlayDefaults,
+	editVectorColor,
+	editOverlayColor,
 	vectorStateFromConfig,
 	migrateConfig,
 	satelliteStateFromConfig,
@@ -745,6 +747,35 @@ describe('styleForExport', () => {
 		const metadata = exported.metadata as Record<string, unknown>;
 		expect(metadata[METADATA_SOURCES_KEY]).toEqual({ provider: 'openfreemap', ...chosen.config });
 		expect(recordedOptions(exported)?.options).toEqual({ theme: 'gray' });
+	});
+});
+
+describe.each([
+	['editVectorColor', editVectorColor, vectorDefaults('colorful').colors],
+	['editOverlayColor', editOverlayColor, overlayDefaults('colorful').colors],
+] as const)('%s', (_name, edit, defaults) => {
+	it('takes the colors along that follow the edited one, every time', () => {
+		const once = edit('colorful', defaults, 'labelPoi', '#FF0000');
+		expect(once).toEqual({
+			...defaults,
+			labelPoi: '#FF0000',
+			labelPoiFood: '#FF0000',
+			labelPoiShop: '#FF0000',
+			labelPoiHealth: '#FF0000',
+			labelPoiCulture: '#FF0000',
+			labelPoiNature: '#FF0000',
+		});
+		const twice = edit('colorful', once, 'labelPoi', '#0000FF');
+		expect(twice.labelPoiFood).toBe('#0000FF');
+		expect(edit('colorful', twice, 'labelPoi', defaults.labelPoi)).toEqual(defaults);
+	});
+
+	it('keeps a color that was set on its own', () => {
+		const food = edit('colorful', defaults, 'labelPoiFood', '#123456');
+		expect(food).toEqual({ ...defaults, labelPoiFood: '#123456' });
+		const both = edit('colorful', food, 'labelPoi', '#FF0000');
+		expect(both.labelPoiFood).toBe('#123456');
+		expect(both.labelPoiShop).toBe('#FF0000');
 	});
 });
 
