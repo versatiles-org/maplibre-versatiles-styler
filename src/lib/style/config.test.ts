@@ -413,6 +413,12 @@ describe('vector tiles of another schema', () => {
 	const state = vectorDefaults('colorful');
 	state.features.landcover = true;
 
+	/** The features of a state that `omt` and `protomaps` know: they throw on the others. */
+	function sharedFeatures({ features }: typeof state) {
+		const { contours: _contours, bathymetry: _bathymetry, ...shared } = features;
+		return shared;
+	}
+
 	it('builds OpenMapTiles tiles with omt, which has no landcover', () => {
 		const sources: StyleSources = {
 			...allSources,
@@ -420,7 +426,7 @@ describe('vector tiles of another schema', () => {
 			schema: 'openmaptiles',
 			landcover: landcoverTileJSON,
 		};
-		const { landcover: _landcover, ...features } = state.features;
+		const { landcover: _landcover, ...features } = sharedFeatures(state);
 		expect(buildVectorStyle('gray', state, ORIGIN, sources)).toEqual(
 			omt({
 				...state,
@@ -436,7 +442,12 @@ describe('vector tiles of another schema', () => {
 		off.features.landcover = false;
 		const sources: StyleSources = { vector: omtTileJSON, schema: 'protomaps' };
 		expect(buildVectorStyle('gray', off, ORIGIN, sources)).toEqual(
-			protomaps({ ...off, theme: 'gray', urls: { base: ORIGIN, protomaps: omtTileJSON } })
+			protomaps({
+				...off,
+				theme: 'gray',
+				features: sharedFeatures(off),
+				urls: { base: ORIGIN, protomaps: omtTileJSON },
+			})
 		);
 	});
 
@@ -450,7 +461,7 @@ describe('vector tiles of another schema', () => {
 			protomaps({
 				...vectorDefaults('gray'),
 				theme: 'gray',
-				features: { ...vectorDefaults('gray').features, landcover: true },
+				features: { ...sharedFeatures(vectorDefaults('gray')), landcover: true },
 				urls: { base: ORIGIN, protomaps: omtTileJSON },
 			})
 		);

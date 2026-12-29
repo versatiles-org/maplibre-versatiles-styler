@@ -371,7 +371,14 @@ export function vectorOptions(
 	sources: StyleSources
 ): Record<string, unknown> {
 	const builder = VECTOR_BUILDERS[sources.schema ?? 'shortbread'];
-	const { landcover: _landcover, ...features } = elevationFeatures(state.features, sources);
+	const {
+		landcover: _landcover,
+		contours,
+		bathymetry,
+		...shared
+	} = elevationFeatures(state.features, sources);
+	// `omt` and `protomaps` have neither contour lines nor water depths, and throw on the options.
+	const features = builder.name === 'osm' ? { ...shared, contours, bathymetry } : shared;
 	const landcover = chosenLandcover(builder, state, sources);
 	return {
 		...state,
