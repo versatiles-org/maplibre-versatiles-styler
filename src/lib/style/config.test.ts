@@ -80,6 +80,14 @@ afterEach(() => {
 	vi.restoreAllMocks();
 });
 
+/**
+ * The options recorded in an exported style. The style has MapLibre's type, and the library reads its
+ * own, whose version of the style specification may be an older one.
+ */
+function recordedOptions(style: ReturnType<typeof styleForExport>) {
+	return readStyleOptions(style as Parameters<typeof readStyleOptions>[0]);
+}
+
 describe('toStyleKey', () => {
 	it('accepts every theme and satellite', () => {
 		for (const key of [...PALETTES, 'satellite']) expect(toStyleKey(key)).toBe(key);
@@ -498,11 +506,9 @@ describe('vector tiles of another schema', () => {
 
 	it('records the builder of the schema in an exported style', () => {
 		const style = buildVectorStyle('gray', state, ORIGIN, allSources);
-		expect(readStyleOptions(styleForExport(style, 'gray', {}))?.builder).toBe('osm');
-		expect(readStyleOptions(styleForExport(style, 'gray', {}, 'openmaptiles'))?.builder).toBe(
-			'omt'
-		);
-		expect(readStyleOptions(styleForExport(style, 'satellite', {}, 'protomaps'))?.builder).toBe(
+		expect(recordedOptions(styleForExport(style, 'gray', {}))?.builder).toBe('osm');
+		expect(recordedOptions(styleForExport(style, 'gray', {}, 'openmaptiles'))?.builder).toBe('omt');
+		expect(recordedOptions(styleForExport(style, 'satellite', {}, 'protomaps'))?.builder).toBe(
 			'satellite'
 		);
 	});
@@ -738,7 +744,7 @@ describe('styleForExport', () => {
 		const exported = styleForExport(style, 'gray', {}, 'openmaptiles', chosen);
 		const metadata = exported.metadata as Record<string, unknown>;
 		expect(metadata[METADATA_SOURCES_KEY]).toEqual({ provider: 'openfreemap', ...chosen.config });
-		expect(readStyleOptions(exported)?.options).toEqual({ theme: 'gray' });
+		expect(recordedOptions(exported)?.options).toEqual({ theme: 'gray' });
 	});
 });
 

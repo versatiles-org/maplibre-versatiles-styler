@@ -10,7 +10,8 @@
  * time, and the paint properties that change with it say which key reaches which. See `colorIndex`.
  */
 
-import type { LayerGroupMap, StyleSpecification, TextGroupMap } from '@versatiles/style';
+import type { StyleSpecification } from 'maplibre-gl';
+import type { LayerGroupMap, TextGroupMap } from '@versatiles/style';
 
 /** A group map as the library publishes it: nested groups, with the layer IDs at the leaves. */
 type GroupTree = { [key: string]: string[] | GroupTree };
