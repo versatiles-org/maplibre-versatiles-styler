@@ -54,6 +54,7 @@ describe('loadSources', () => {
 				`${ORIGIN}/tiles/elevation-raster/tiles.json`,
 				`${ORIGIN}/tiles/landcover-vector/tiles.json`,
 				`${ORIGIN}/tiles/contour-vector/tiles.json`,
+				`${ORIGIN}/tiles/bathymetry-vector/tiles.json`,
 			])
 		);
 		expect(urls.some((url) => url.includes('index.json'))).toBe(false);
@@ -132,6 +133,23 @@ describe('loadSources', () => {
 		expect(await load('/b/tiles.json')).toBeNull();
 	});
 
+	it('takes only water depths for the water depths', async () => {
+		const tileJSON = (fields: object) => ({
+			tilejson: '3.0.0',
+			tiles: ['/tiles/{z}/{x}/{y}'],
+			vector_layers: [{ id: 'bathymetry', fields }],
+		});
+		mockServer({
+			'/a/tiles.json': tileJSON({ min_depth: 'Number' }),
+			'/b/tiles.json': tileJSON({ depth: 'Number' }),
+		});
+		const origin = 'https://bathymetry.example.org';
+		const load = (path: string) =>
+			loadSources({ bathymetry: `${origin}${path}`, assets: origin }).bathymetry;
+		expect(await load('/a/tiles.json')).not.toBeNull();
+		expect(await load('/b/tiles.json')).toBeNull();
+	});
+
 	it('takes the tilesets a server has under other names, by address or by path', () => {
 		expect(
 			versatilesSources('https://tiles.example.org', {
@@ -144,6 +162,7 @@ describe('loadSources', () => {
 			elevation: 'https://dem.example.org/tiles.json',
 			landcover: 'https://tiles.example.org/tiles/landcover-vector/tiles.json',
 			contours: 'https://tiles.example.org/tiles/contour-vector/tiles.json',
+			bathymetry: 'https://tiles.example.org/tiles/bathymetry-vector/tiles.json',
 			assets: 'https://tiles.example.org',
 		});
 		// A path follows the server; an archive is no path.
@@ -254,6 +273,7 @@ describe('tilesetsFromIndex', () => {
 			elevation: path('elevation-raster'),
 			landcover: path('landcover-vector'),
 			contours: path('contour-vector'),
+			bathymetry: path('bathymetry-vector'),
 		});
 	});
 

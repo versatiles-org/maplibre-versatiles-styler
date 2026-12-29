@@ -169,6 +169,11 @@ describe('describeFeatures', () => {
 		expect(described.group).toEqual(['land', 'forest']);
 	});
 
+	it('puts the water depths in the group of the ocean', () => {
+		const hit = feature('water-bathymetry', { sourceLayer: 'bathymetry' });
+		expect(describeFeatures([hit], indexes)[0].group).toEqual(['water', 'ocean']);
+	});
+
 	it('names the label topic of a text layer', () => {
 		const [described] = describeFeatures(
 			[feature('label-street-primary', { layer: { id: 'label-street-primary', type: 'symbol' } })],

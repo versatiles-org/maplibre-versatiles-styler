@@ -6,6 +6,7 @@
 	import {
 		PALETTES,
 		DEFAULT_STYLE_KEY,
+		bathymetryAvailable,
 		contoursAvailable,
 		editOverlayColor,
 		editVectorColor,
@@ -184,17 +185,19 @@
 	let elevationTileJSON = $state<LoadedTileJSON | undefined>();
 	let landcoverTileJSON = $state<LoadedTileJSON | undefined>();
 	let contoursTileJSON = $state<LoadedTileJSON | undefined>();
+	let bathymetryTileJSON = $state<LoadedTileJSON | undefined>();
 
 	$effect(() => {
 		const current = sources;
 		vectorTileJSON = satelliteTileJSON = elevationTileJSON = undefined;
-		landcoverTileJSON = contoursTileJSON = undefined;
+		landcoverTileJSON = contoursTileJSON = bathymetryTileJSON = undefined;
 		let outdated = false;
 		current.vector.then((tj) => !outdated && (vectorTileJSON = tj));
 		current.satellite.then((tj) => !outdated && (satelliteTileJSON = tj));
 		current.elevation.then((tj) => !outdated && (elevationTileJSON = tj));
 		current.landcover.then((tj) => !outdated && (landcoverTileJSON = tj));
 		current.contours.then((tj) => !outdated && (contoursTileJSON = tj));
+		current.bathymetry.then((tj) => !outdated && (bathymetryTileJSON = tj));
 		return () => (outdated = true);
 	});
 
@@ -294,10 +297,14 @@
 		const state = $state.snapshot(vectorState) as VectorState;
 		const stateSources = styleSources(true, state.features);
 		if (!stateSources?.vector) return undefined;
-		// The land cover goes under Shortbread only.
+		// The land cover and the water depths go with Shortbread only.
 		if (schema === 'shortbread') {
 			if (landcoverTileJSON === undefined) return undefined;
 			if (landcoverTileJSON) stateSources.landcover = landcoverTileJSON;
+			if (state.features.bathymetry) {
+				if (bathymetryTileJSON === undefined) return undefined;
+				if (bathymetryTileJSON) stateSources.bathymetry = bathymetryTileJSON;
+			}
 		}
 		return {
 			style: buildVectorStyle(
@@ -563,6 +570,7 @@
 		elevation: elevationTileJSON ?? undefined,
 		landcover: landcoverTileJSON ?? undefined,
 		contours: contoursTileJSON ?? undefined,
+		bathymetry: bathymetryTileJSON ?? undefined,
 	});
 	let hasContours = $derived(contoursAvailable(currentStyleKey, loadedSources));
 
@@ -798,6 +806,7 @@
 					elevation: elevationTileJSON,
 					landcover: landcoverTileJSON,
 					contours: contoursTileJSON,
+					bathymetry: bathymetryTileJSON,
 				}}
 				pmtiles={pmtiles !== undefined}
 				server={ownServer}
@@ -834,6 +843,7 @@
 				{hasElevation}
 				{hasContours}
 				hasLandcover={landcoverAvailable(loadedSources)}
+				hasBathymetry={bathymetryAvailable(loadedSources)}
 				fontFaces={sources.fontFaces()}
 				{languages}
 			/>

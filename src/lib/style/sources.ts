@@ -2,7 +2,8 @@ import { fetchFontFaces, fetchTileJSON, guessSchema, osm } from '@versatiles/sty
 import type { FontFaceInfo, TileJSONSpecification } from '@versatiles/style';
 import { isPMTilesUrl, loadArchiveTileJSON, pmtilesUrl } from './pmtiles';
 
-export type SourceName = 'vector' | 'satellite' | 'elevation' | 'landcover' | 'contours';
+export type SourceName =
+	'vector' | 'satellite' | 'elevation' | 'landcover' | 'contours' | 'bathymetry';
 
 /**
  * Where a style gets its tiles and assets from. The tile sources are TileJSON URLs, or the `pmtiles://`
@@ -22,6 +23,8 @@ export interface SourceConfig {
 	landcover?: string;
 	/** The contour lines drawn over Shortbread tiles, which may carry them themselves, and imagery. */
 	contours?: string;
+	/** The water depths drawn in the ocean of Shortbread tiles, which may carry them themselves. */
+	bathymetry?: string;
 	assets: string;
 }
 
@@ -53,6 +56,7 @@ export interface LoadedSources {
 	readonly elevation: Promise<LoadedTileJSON>;
 	readonly landcover: Promise<LoadedTileJSON>;
 	readonly contours: Promise<LoadedTileJSON>;
+	readonly bathymetry: Promise<LoadedTileJSON>;
 	/** The font faces the assets server publishes; fetched on the first call only. */
 	fontFaces(): Promise<FontFaceInfo[] | undefined>;
 }
@@ -141,11 +145,12 @@ const TILESETS: Record<SourceName, { base: string; name: string }> = {
 	elevation: { base: 'elevation', name: 'elevation-raster' },
 	landcover: { base: 'landcover', name: 'landcover-vector' },
 	contours: { base: 'contours?', name: 'contour-vector' },
+	bathymetry: { base: 'bathymetry', name: 'bathymetry-vector' },
 };
 
 /**
  * The sources of a VersaTiles server: its tilesets `osm-vector`, `satellite-raster`,
- * `elevation-raster`, `landcover-vector` and `contour-vector`, and its assets.
+ * `elevation-raster`, `landcover-vector`, `contour-vector` and `bathymetry-vector`, and its assets.
  * A server that has a tileset under another name says so in `tilesets`, by the address of its TileJSON,
  * which may be relative to the origin. An origin that is no URL has no tiles.
  */
@@ -165,6 +170,7 @@ export function versatilesSources(origin: string, tilesets: SourceUrls = {}): So
 		elevation: tileJSON('elevation'),
 		landcover: tileJSON('landcover'),
 		contours: tileJSON('contours'),
+		bathymetry: tileJSON('bathymetry'),
 		assets: origin,
 	};
 }
@@ -211,7 +217,7 @@ export async function fetchTilesetIndex(origin: string): Promise<SourceUrls> {
  * first style can only be built once its TileJSON is in (VersaTiles servers publish relative tile URLs,
  * which MapLibre cannot resolve). A source that fails to load counts as unavailable, and so does one
  * that holds the wrong kind of tiles: imagery where vector tiles belong, or the other way round, or
- * anything but land cover or contour lines where those belong.
+ * anything but land cover, contour lines or water depths where those belong.
  * Repeated requests for the same URL are served from `@versatiles/style`'s response cache.
  *
  * `settled` is the config these sources end up as while that is still being found out: a VersaTiles
@@ -223,6 +229,7 @@ export function loadSources(config: SourceConfig, settled?: Promise<SourceConfig
 	const fits = (name: SourceName, tileJSON: TileJSONSpecification): boolean => {
 		if (name === 'landcover') return osm.supportsLandcover(tileJSON);
 		if (name === 'contours') return osm.supportsContours(tileJSON);
+		if (name === 'bathymetry') return osm.supportsBathymetry(tileJSON);
 		return 'vector_layers' in tileJSON === (name === 'vector');
 	};
 	const load = (name: SourceName): Promise<LoadedTileJSON> => {
@@ -256,6 +263,7 @@ export function loadSources(config: SourceConfig, settled?: Promise<SourceConfig
 		elevation: load('elevation'),
 		landcover: load('landcover'),
 		contours: load('contours'),
+		bathymetry: load('bathymetry'),
 		fontFaces: () => (fontFaces ??= fetchFontFaces({ base: config.assets }).catch(() => undefined)),
 	};
 }
@@ -298,6 +306,7 @@ export function sourceStatus(
 			elevation: 'elevation',
 			landcover: 'land cover',
 			contours: 'contour',
+			bathymetry: 'water depth',
 		}[name];
 		return { state: 'error', text: `No ${kind} tiles could be loaded from this address.` };
 	}
@@ -350,7 +359,7 @@ export function parseSources(value: unknown): ChosenSources | undefined {
 	const assets = text('assets');
 	if (!assets) return undefined;
 	const config: SourceConfig = { assets };
-	for (const name of ['vector', 'satellite', 'elevation', 'landcover', 'contours'] as const) {
+	for (const name of Object.keys(TILESETS) as SourceName[]) {
 		const url = text(name);
 		if (url) config[name] = url;
 	}

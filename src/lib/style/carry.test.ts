@@ -73,6 +73,14 @@ describe('carrying changes between styles', () => {
 		expect(step.changes).toEqual(changes);
 	});
 
+	it('keeps the water depths for the next palette while satellite, which has none, is on', () => {
+		const changes = asApplied('colorful', { features: { bathymetry: true } });
+		let step = switchStyle(noCarriedChanges(), 'colorful', changes, 'satellite');
+		expect(step.changes).toEqual({});
+		step = switchStyle(step.carried, 'satellite', step.changes, 'gray');
+		expect(step.changes).toEqual(changes);
+	});
+
 	it('brings back the colours of a palette when it is chosen again', () => {
 		const light = asApplied('colorful', { colors: { water: '#ff0000' }, text: { language: 'de' } });
 		let step = switchStyle(noCarriedChanges(), 'colorful', light, 'colorful-dark');

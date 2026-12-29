@@ -378,22 +378,44 @@ export interface StyleSources {
 	landcover?: TileJSONSpecification;
 	/** The contour lines, which Shortbread tiles may also carry themselves. */
 	contours?: TileJSONSpecification;
+	/** The water depths, which Shortbread tiles may also carry themselves. */
+	bathymetry?: TileJSONSpecification;
 }
 
 /**
- * The contour lines these sources give a style: those the vector tiles carry themselves, else the tileset
- * of their own. Of the vector styles only the one for Shortbread draws them; satellite needs no vector
- * tiles for it.
+ * Where these sources have a feature that is a layer of its own: in the Shortbread tiles, which may carry
+ * it themselves, else in the tileset `own`.
+ */
+function featureSource(
+	{ vector, schema = 'shortbread' }: StyleSources,
+	own: TileJSONSpecification | undefined,
+	supports: (tileJSON: TileJSONSpecification) => boolean
+): TileJSONSpecification | undefined {
+	if (schema === 'shortbread' && vector !== undefined && supports(vector)) return vector;
+	return own !== undefined && supports(own) ? own : undefined;
+}
+
+/**
+ * The contour lines these sources give a style. Of the vector styles only the one for Shortbread draws
+ * them; satellite needs no vector tiles for it.
  */
 function contoursSource(
 	sources: StyleSources,
 	isSatellite: boolean
 ): TileJSONSpecification | undefined {
-	const { vector, contours, schema = 'shortbread' } = sources;
-	const shortbread = schema === 'shortbread';
-	if (shortbread && vector !== undefined && osm.supportsContours(vector)) return vector;
-	if (!shortbread && !isSatellite) return undefined;
-	return contours !== undefined && osm.supportsContours(contours) ? contours : undefined;
+	if (!isSatellite && (sources.schema ?? 'shortbread') !== 'shortbread') return undefined;
+	return featureSource(sources, sources.contours, osm.supportsContours);
+}
+
+/** The water depths these sources give a vector style: only the one for Shortbread draws them. */
+function bathymetrySource(sources: StyleSources): TileJSONSpecification | undefined {
+	if ((sources.schema ?? 'shortbread') !== 'shortbread') return undefined;
+	return featureSource(sources, sources.bathymetry, osm.supportsBathymetry);
+}
+
+/** Whether a vector style can draw water depths from these sources: what their switch depends on. */
+export function bathymetryAvailable(sources: StyleSources): boolean {
+	return bathymetrySource(sources) !== undefined;
 }
 
 /** Whether a style can draw contour lines from these sources: what their switch depends on. */
@@ -427,12 +449,14 @@ export function vectorOptions(
 	const builder = VECTOR_BUILDERS[sources.schema ?? 'shortbread'];
 	const {
 		landcover: _landcover,
-		contours: wanted,
-		bathymetry,
+		contours: wantsContours,
+		bathymetry: wantsBathymetry,
 		...shared
 	} = elevationFeatures(state.features, sources);
 	const lines = contoursSource(sources, false);
-	const contours = lines !== undefined && wanted;
+	const contours = lines !== undefined && wantsContours;
+	const depths = bathymetrySource(sources);
+	const bathymetry = depths !== undefined && wantsBathymetry;
 	// `omt` and `protomaps` have neither contour lines nor water depths, and throw on the options.
 	const features = builder.name === 'osm' ? { ...shared, contours, bathymetry } : shared;
 	const landcover = chosenLandcover(builder, state, sources);
@@ -445,6 +469,7 @@ export function vectorOptions(
 			...(sources.vector ? { [builder.name]: sources.vector } : {}),
 			...(typeof landcover === 'object' ? { landcover } : {}),
 			...(contours ? { contours: lines } : {}),
+			...(bathymetry ? { bathymetry: depths } : {}),
 			...elevationUrl(sources),
 		},
 	};
@@ -602,8 +627,8 @@ export function codeTargets(
  * The `urls` a snippet names for these sources: the assets server as `base`, and every tile source that
  * is not the one a VersaTiles server at `base` would have.
  *
- * Vector tiles that carry the land cover or the contour lines themselves are named as those too: a URL
- * does not say so, as their TileJSON does.
+ * Vector tiles that carry the land cover, the contour lines or the water depths themselves are named as
+ * those too: a URL does not say so, as their TileJSON does.
  */
 function codeUrls(
 	styleKey: StyleKey,
@@ -633,9 +658,17 @@ function codeUrls(
 	}
 	const isSatellite = styleKey === 'satellite';
 	const lines = contoursSource(sources, isSatellite);
+	/** Names a feature that has a tileset of its own, or is in the vector tiles. */
+	const addFeature = (name: 'contours' | 'bathymetry', found: TileJSONSpecification) => {
+		if (found !== sources.vector) add(name, name);
+		else if (config.vector !== undefined) urls[name] = config.vector;
+	};
 	if (lines !== undefined && (isSatellite ? satelliteState : vectorState).features.contours) {
-		if (lines !== sources.vector) add('contours', 'contours');
-		else if (config.vector !== undefined) urls.contours = config.vector;
+		addFeature('contours', lines);
+	}
+	const depths = bathymetrySource(sources);
+	if (depths !== undefined && !isSatellite && vectorState.features.bathymetry) {
+		addFeature('bathymetry', depths);
 	}
 	add('elevation', 'elevation');
 	return urls;

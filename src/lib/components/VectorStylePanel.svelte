@@ -22,6 +22,7 @@
 		hasElevation,
 		hasContours,
 		hasLandcover,
+		hasBathymetry,
 		fontFaces,
 		languages,
 	}: {
@@ -40,6 +41,8 @@
 		hasContours: boolean;
 		/** Whether the tiles give the style land cover to draw. */
 		hasLandcover: boolean;
+		/** Whether the tiles give the style water depths to draw. */
+		hasBathymetry: boolean;
 		fontFaces: Promise<FontFaceInfo[] | undefined>;
 		languages: Record<string, string>;
 	} = $props();
@@ -62,6 +65,7 @@
 		options.layers = structuredClone(defaults.layers);
 		options.features.buildings = defaults.features.buildings;
 		options.features.landcover = defaults.features.landcover;
+		options.features.bathymetry = defaults.features.bathymetry;
 	}
 	function resetElevation() {
 		options.features.terrain = defaults.features.terrain;
@@ -80,7 +84,7 @@
 	title="Layers"
 	description="Show, hide or fade groups of map features."
 	onReset={resetLayers}
-	changes={changes('layers', 'features.buildings', 'features.landcover')}
+	changes={changes('layers', 'features.buildings', 'features.landcover', 'features.bathymetry')}
 >
 	<InputCheckbox
 		label="3D buildings"
@@ -100,6 +104,14 @@
 		bind:value={options.features.landcover}
 		defaultValue={defaults.features.landcover}
 	/>
+	{#if hasBathymetry}
+		<InputCheckbox
+			label="Water depths"
+			hint="Shade the ocean darker the deeper it is. It fades out when zoomed in close, and is hidden together with the ocean."
+			bind:value={options.features.bathymetry}
+			defaultValue={defaults.features.bathymetry}
+		/>
+	{/if}
 	<LayerOptions bind:layers={options.layers} defaults={defaults.layers} {layerGroups} />
 </SidebarSection>
 <h4 class="section-group">Appearance</h4>

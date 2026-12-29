@@ -151,12 +151,17 @@ export interface InspectResult {
  */
 const LANDCOVER_PREFIX = 'landcover-';
 
-/** The group path of a layer, or of the fill a land cover fill copies. */
+/** The water depths copy the ocean's fill in the same way, under a name of their own. */
+const BATHYMETRY_LAYER = 'water-bathymetry';
+const OCEAN_LAYER = 'water-ocean';
+
+/** The group path of a layer, or of the fill that a land cover or a water depth fill copies. */
 function groupOf(groups: GroupIndex, id: string): string[] | undefined {
-	return (
-		groups.get(id) ??
-		(id.startsWith(LANDCOVER_PREFIX) ? groups.get(id.slice(LANDCOVER_PREFIX.length)) : undefined)
-	);
+	const own = groups.get(id);
+	if (own) return own;
+	if (id === BATHYMETRY_LAYER) return groups.get(OCEAN_LAYER);
+	if (id.startsWith(LANDCOVER_PREFIX)) return groups.get(id.slice(LANDCOVER_PREFIX.length));
+	return undefined;
 }
 
 /** The feature shape this reads, which is what `map.queryRenderedFeatures()` returns. */

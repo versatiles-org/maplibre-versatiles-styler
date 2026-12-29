@@ -13,7 +13,6 @@ import { osm, satellite } from '@versatiles/style';
 const IGNORED: Record<string, string> = {
 	theme: 'the base style, chosen in the theme picker',
 	'features.contours.color': 'follows the color key `contour`, which has a control',
-	'features.bathymetry': 'no control yet',
 	'osmOverlay.layerOpacity': 'only for MapLibre GL JS 6, MapLibre Native drops the layers',
 };
 
@@ -36,6 +35,7 @@ const CONTROLS: Record<string, Control> = {
 	'features.contours.opacity': elevation('features.contours.opacity'),
 	'features.contours.labels': elevation('features.contours.labels'),
 	'features.buildings': ['VectorStylePanel.svelte', 'options.features.buildings'],
+	'features.bathymetry': ['VectorStylePanel.svelte', 'options.features.bathymetry'],
 	'features.landcover': ['VectorStylePanel.svelte', 'options.features.landcover'],
 
 	projection: map('bind:value={() => projection'),

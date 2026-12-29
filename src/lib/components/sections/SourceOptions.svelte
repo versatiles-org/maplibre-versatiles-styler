@@ -61,8 +61,8 @@
 	);
 
 	/**
-	 * Whether the vector tiles are Shortbread, the only tiles the land cover goes under. Tiles of no schema
-	 * the styler knows are taken for Shortbread, as the styler builds them.
+	 * Whether the vector tiles are Shortbread, the only tiles the land cover and the water depths go with.
+	 * Tiles of no schema the styler knows are taken for Shortbread, as the styler builds them.
 	 */
 	let shortbread = $derived(
 		(config.schema ??
@@ -141,6 +141,7 @@
 	{@render found('elevation', 'Elevation', 'Not on this server')}
 	{#if shortbread}
 		{@render found('landcover', 'Land cover', 'Not on this server')}
+		{@render found('bathymetry', 'Water depths', 'Not on this server')}
 	{/if}
 	{@render found('contours', 'Contour lines', 'Not on this server')}
 {:else if provider === 'custom'}
@@ -162,6 +163,7 @@
 	{@render address('elevation', 'Elevation', 'TileJSON address')}
 	{#if shortbread}
 		{@render address('landcover', 'Land cover', 'TileJSON address')}
+		{@render address('bathymetry', 'Water depths', 'TileJSON address')}
 	{/if}
 	{@render address('contours', 'Contour lines', 'TileJSON address')}
 	<div class="entry text-container">

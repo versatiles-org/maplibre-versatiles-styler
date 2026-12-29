@@ -30,6 +30,7 @@ const SHARED_PATHS: readonly (readonly string[])[] = [
 	['features', 'hillshade'],
 	['features', 'contours'],
 	['features', 'landcover'],
+	['features', 'bathymetry'],
 	['features', 'buildings'],
 	['light'],
 	['sky'],
@@ -47,7 +48,7 @@ const OVERLAY_GROUPS = ['layers', 'text', 'icon'];
 
 /**
  * Where a style keeps a shared option, given its changes; `undefined` where it has no such option.
- * Satellite has no land cover and no buildings, and keeps the map's options in its overlay — which
+ * Satellite has no land cover, no water depths and no buildings, and keeps the map's options in its overlay — which
  * it has none of while the overlay is off.
  */
 function location(

@@ -65,6 +65,7 @@ test.describe('startup', () => {
 		await page.goto('/#panel=open');
 		await setStyleCallsUntilIdle(page);
 		expect(requested.sort()).toEqual([
+			'/tiles/bathymetry-vector/tiles.json',
 			'/tiles/contour-vector/tiles.json',
 			'/tiles/elevation-raster/tiles.json',
 			'/tiles/index.json',

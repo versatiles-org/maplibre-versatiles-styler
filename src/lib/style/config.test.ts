@@ -21,6 +21,7 @@ import {
 	buildVectorStyle,
 	buildSatelliteStyle,
 	codeTargets,
+	bathymetryAvailable,
 	contoursAvailable,
 	containerBackground,
 	inspectSources,
@@ -800,6 +801,57 @@ describe('contour lines', () => {
 			expect(inVector).toContain(`contours: "${CONFIG.vector}"`);
 			expect(code(key, undefined, { vector: osmTileJSON })).not.toContain('contours');
 		}
+	});
+});
+
+describe('water depths', () => {
+	const layer = { id: 'bathymetry', fields: { min_depth: 'Number' } };
+	const own = tileJSON('bathymetry-vector', {
+		vector_layers: [layer],
+	} as Partial<TileJSONSpecification>);
+	const merged = tileJSON('osm-vector', {
+		vector_layers: [{ id: 'land', fields: { kind: 'String' } }, layer],
+	} as Partial<TileJSONSpecification>);
+	const state = vectorDefaults('gray');
+	state.features.bathymetry = true;
+	const depthSource = (options: typeof state, sources: StyleSources) => {
+		const { layers } = buildVectorStyle('gray', options, ORIGIN, sources);
+		const found = layers.find(({ id }) => id === 'water-bathymetry');
+		return (found as { source?: string } | undefined)?.source;
+	};
+
+	it('are available from a tileset of their own or in the tiles, with Shortbread only', () => {
+		expect(bathymetryAvailable({ vector: osmTileJSON })).toBe(false);
+		expect(bathymetryAvailable({ vector: osmTileJSON, bathymetry: own })).toBe(true);
+		expect(bathymetryAvailable({ vector: merged })).toBe(true);
+		const omtSources: StyleSources = { vector: omtTileJSON, schema: 'openmaptiles' };
+		expect(bathymetryAvailable({ ...omtSources, bathymetry: own })).toBe(false);
+	});
+
+	it('are drawn from where they are, and only if switched on', () => {
+		const sources = { vector: osmTileJSON, bathymetry: own };
+		expect(depthSource(vectorDefaults('gray'), sources)).toBeUndefined();
+		expect(depthSource(state, sources)).toBe('versatiles-bathymetry');
+		expect(depthSource(state, { vector: merged })).toBe('versatiles-shortbread');
+		expect(depthSource(state, { vector: osmTileJSON })).toBeUndefined();
+	});
+
+	it('are named in the code where the server has none under the usual name', () => {
+		const code = (url: string | undefined, sources: StyleSources) =>
+			styleCode(
+				'gray',
+				state,
+				satelliteDefaults(),
+				{ ...CONFIG, ...(url ? { bathymetry: url } : {}) },
+				sources
+			);
+		const url = 'https://bathymetry.example.org/tiles.json';
+		const usual = code(undefined, { vector: osmTileJSON, bathymetry: own });
+		expect(usual).toContain('bathymetry: true');
+		expect(usual).not.toContain('bathymetry: "');
+		expect(code(url, { vector: osmTileJSON, bathymetry: own })).toContain(`bathymetry: "${url}"`);
+		expect(code(undefined, { vector: merged })).toContain(`bathymetry: "${CONFIG.vector}"`);
+		expect(code(undefined, { vector: osmTileJSON })).not.toContain('bathymetry');
 	});
 });
 
