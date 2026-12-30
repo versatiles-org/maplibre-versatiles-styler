@@ -5,6 +5,32 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [3.2.0] - 2026-12-30
+
+### Features
+
+- draw contour lines when the server has contour-vector, closes #41 ([ca1a7f6](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/ca1a7f66a7335a4efcf23a7c1d07160fd7c28729))
+- draw water depths when the server has bathymetry-vector ([7dc364d](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/7dc364d5210957a944be9fbd92e1ea1e5d9aecbe))
+
+### Bug Fixes
+
+- draw OpenFreeMap and Protomaps tiles again, without the contour and bathymetry options their styles reject ([699697b](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/699697b9c2802e5d837c70d34fb7ddc0773bfe29))
+- type the inspector with MapLibre's style specification, to compile with MapLibre 6.23 ([f172a62](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/f172a625a6782d0e101c02b332ac643973dc2f52))
+- change the colors that follow another one along with it, such as those of the POI categories ([aa3b3fb](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/aa3b3fb3cebbad9be9c86dc76bbdbc28e4f7ff93))
+- update svelte to version 5.63.1 ([8b28a28](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/8b28a2888b4c2a22c2d36fe984feb81a11398451))
+
+### Code Refactoring
+
+- replace the class directives and const tags that Svelte deprecates ([6263286](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/62632866b085158414f9e7393a8596ba59831e69))
+
+### Tests
+
+- list contour lines and water depths as options without a control yet ([6cd9933](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/6cd993365c1062a4d6be0204350fb63e7967903f))
+
+### Chores
+
+- update devDependencies to latest versions ([7f969c7](https://github.com/versatiles-org/maplibre-versatiles-styler/commit/7f969c7b3051d07f2c3eac734ef0ad4259ee1aba))
+
 ## [3.1.3] - 2026-12-02
 
 ### Bug Fixes
